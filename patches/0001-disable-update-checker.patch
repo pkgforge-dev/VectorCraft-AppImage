@@ -1,37 +1,87 @@
 diff --git a/crates/ui-egui/src/updates_ui.rs b/crates/ui-egui/src/updates_ui.rs
-index a62a221..60bf1a8 100644
+index b232aa7..402d44c 100644
 --- a/crates/ui-egui/src/updates_ui.rs
 +++ b/crates/ui-egui/src/updates_ui.rs
-@@ -48,27 +48,14 @@ impl Default for Runtime {
- impl VectorcraftApp {
-     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
+@@ -5,7 +5,6 @@ use serde_json::Value;
+ 
+ use crate::VectorcraftApp;
+ 
+-use craft::ui::dialog::{Alert, HostedAlert};
+ #[cfg(not(target_arch = "wasm32"))]
+ use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog, UpdatePromptDialog};
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -68,6 +67,7 @@ impl Runtime {
+ /// The passes the window draws before the check at start begins, so its file reads, its thread
+ /// and its request run after the first frames are on screen.
+ #[cfg(not(target_arch = "wasm32"))]
++#[allow(dead_code)]
+ const STARTUP_CHECK_PASSES: u8 = 3;
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -82,15 +82,8 @@ impl VectorcraftApp {
+     /// Turning it on again while the wait runs leaves the wait as it is, and once the check at
+     /// start has begun, or a manual check took its place, it starts no other wait.
      #[cfg(not(target_arch = "wasm32"))]
 -    pub fn set_startup_update_check(&mut self, on: bool) {
--        self.updates_rt.startup_check = on;
+-        let rt = &mut self.updates_rt;
+-        if !on {
+-            rt.startup_wait = None;
+-        } else if rt.startup_wait.is_none() && !rt.startup_done {
+-            rt.startup_wait = Some(STARTUP_CHECK_PASSES);
+-            rt.drawn_frame = None;
+-            rt.counted_frame = None;
+-        }
 +    pub fn set_startup_update_check(&mut self, _on: bool) {
 +        // The AppImage is updated by its own package manager; no check is ever asked for.
      }
+ 
+     /// Starts the install helper of an update that is ready, so it installs once the process has
+@@ -109,46 +102,8 @@ fn check_dialog() -> UpdateCheckDialog {
+     UpdateCheckDialog::new(env!("CARGO_PKG_VERSION"))
  }
  
 -pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
+-    // PLAN: assumed `VectorcraftApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
+-    let dialogs = app.dialogs().ok_or("no window")?;
 -    #[cfg(not(target_arch = "wasm32"))]
 -    {
--        app.updates_rt.check_requested = true;
--        app.updates_rt.manual_window_open = true;
--        if let Some(ctx) = &app.updates_rt.repaint {
--            ctx.request_repaint();
+-        let at_start = app.updates_rt.startup_wait.take().is_some();
+-        app.updates_rt.startup_done = true;
+-        let Some(updater) = app.updates_rt.updater() else {
+-            // A nightly's updates are the Launcher's: say so, rather than offer a stable release
+-            // that would install over the profile this build has to stay inside.
+-            dialogs.with(|h| {
+-                // One notice is enough: a second Check while it is open shows nothing new.
+-                if !h.is_open::<HostedAlert>() {
+-                    h.open(HostedAlert::new(Alert::new(
+-                        tl!("VectorCraft Updates").to_string(),
+-                        tl!("VectorCraft Nightly's updates come from ArtCraft Launcher.").to_string(),
+-                    )));
+-                }
+-            });
+-            return Ok(Value::Null);
+-        };
+-        // An open result dialog shows the new status itself.
+-        dialogs.with(|h| {
+-            let _ = h.open_unless_open(check_dialog());
+-        });
+-        // Read the last installation outcome before `check_now` marks startup as complete.
+-        // The manual result replaces the installation notice. A recorded failure remains
+-        // available to the update prompt if a release is offered.
+-        if at_start {
+-            updater.check_at_start();
 -        }
--        Ok(Value::Null)
+-        updater.check_now();
 -    }
 -    #[cfg(target_arch = "wasm32")]
--    {
--        app.updates_rt.manual_window_open = true;
--        app.updates_rt.status_message = Some("Update check is not supported in the web browser.".into());
--        Ok(Value::Null)
--    }
+-    dialogs.with(|h| {
+-        h.open(HostedAlert::new(Alert::new(
+-            tl!("VectorCraft Updates").to_string(),
+-            tl!("Update check is not supported in the web browser.").to_string(),
+-        )));
+-    });
 +pub(crate) fn check(_app: &mut VectorcraftApp) -> Result<Value, String> {
 +    // Help > Check for Updates would offer to replace this build with an upstream release.
-+    Ok(Value::Null)
+     Ok(Value::Null)
  }
  
- pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
