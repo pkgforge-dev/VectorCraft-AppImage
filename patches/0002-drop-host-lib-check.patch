@@ -1,0 +1,30 @@
+diff --git a/apps/vectorcraft/src/xwayland.rs b/apps/vectorcraft/src/xwayland.rs
+index 38bc0ba..7ebfe51 100644
+--- a/apps/vectorcraft/src/xwayland.rs
++++ b/apps/vectorcraft/src/xwayland.rs
+@@ -13,7 +13,7 @@
+ //! just the dynamic linker's cache (`ldconfig -p`) and the usual library directories. The pen
+ //! check comes from PhotoCraft's `tablet.rs`: the input devices the kernel lists in
+ //! `/proc/bus/input/devices`.
+-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
++#![allow(dead_code)]
+ 
+ use std::ffi::OsString;
+ use std::path::{Path, PathBuf};
+@@ -121,14 +121,9 @@ fn bit_set(bitmap: &str, bit: u32) -> bool {
+     bitmap.split_whitespace().rev().nth(word).and_then(|w| u64::from_str_radix(w, 16).ok()).is_some_and(|w| (w >> (bit % bits)) & 1 == 1)
+ }
+ 
+-/// Are all the libraries an X11 window needs found on this system? Libraries the check can't find
+-/// count as missing.
++/// The AppImage bundles the libraries an X11 window needs, so XWayland can always use them.
+ pub fn x11_libraries_found() -> bool {
+-    let cache = read_ldconfig();
+-    let dirs = search_dirs(std::env::var("LD_LIBRARY_PATH").ok().as_deref());
+-    X11_LIBS
+-        .iter()
+-        .all(|lib| cache.as_deref().is_some_and(|out| ldconfig_has(out, lib, ldconfig_arch_tag())) || dirs.iter().any(|d| d.join(lib).exists()))
++    true
+ }
+ 
+ /// The `ldconfig -p` architecture tag for this build, when it's one we can tell apart from a

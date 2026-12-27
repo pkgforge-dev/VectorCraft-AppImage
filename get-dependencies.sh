@@ -34,6 +34,9 @@ git clone https://github.com/storytold/vectorcraft.git ./vectorcraft && (
 	# "update available" prompt and the self-update that would replace this build.
 	git apply ../patches/0001-disable-update-checker.patch
 
+	# Drop the host library check; the libraries are bundled (storytold/photocraft#1144)
+	git apply ../patches/0002-drop-host-lib-check.patch
+
 	export CARGO_PROFILE_RELEASE_LTO=thin
 	export CARGO_PROFILE_RELEASE_PANIC=abort
 	cargo build --locked --release
