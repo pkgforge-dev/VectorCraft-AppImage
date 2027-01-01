@@ -10,9 +10,10 @@ export UPINFO="gh-releases-zsync|${GITHUB_REPOSITORY%/*}|${GITHUB_REPOSITORY#*/}
 export ICON=/usr/share/icons/hicolor/256x256/apps/ai.storyteller.vectorcraft.png
 export DESKTOP=/usr/share/applications/ai.storyteller.vectorcraft.desktop
 export DEPLOY_OPENGL=1
+export WITH_ZENITY_RS=1
 
 # Deploy dependencies
-quick-sharun /usr/bin/vectorcraft /usr/bin/vectorcraft-cli /usr/bin/zenity
+quick-sharun /usr/bin/vectorcraft /usr/bin/vectorcraft-cli
 
 # Turn AppDir into AppImage
 quick-sharun --make-appimage
